@@ -199,10 +199,19 @@ window.addEventListener('mousemove',function(e){
 window.addEventListener('mouseup',function(){drag=false;cw.classList.remove('g');},false);
 cw.addEventListener('wheel',function(e){
   e.preventDefault();
-  var f=e.deltaY<0?1.1:0.91,r=cw.getBoundingClientRect();
+  var r=cw.getBoundingClientRect();
   var ox=e.clientX-r.left,oy=e.clientY-r.top;
-  var ns=Math.min(5,Math.max(0.04,sc*f));
-  tx=ox-(ox-tx)*(ns/sc);ty=oy-(oy-ty)*(ns/sc);sc=ns;T();
+  if(e.ctrlKey){
+    // Only a real pinch/ctrl+scroll zooms. Clamp delta so a fast pinch burst can't run away.
+    var dy=Math.max(-40,Math.min(40,e.deltaY));
+    var f=Math.exp(-dy*0.0045);
+    var ns=Math.min(5,Math.max(0.04,sc*f));
+    tx=ox-(ox-tx)*(ns/sc);ty=oy-(oy-ty)*(ns/sc);sc=ns;
+  }else{
+    // Plain wheel / two-finger trackpad swipe pans instead of zooming.
+    tx-=e.deltaX;ty-=e.deltaY;
+  }
+  T();
 },{passive:false});
 cw.addEventListener('touchstart',function(e){
   if(e.target.closest('.ft,.sb,.hbs,.xb'))return;
@@ -395,7 +404,12 @@ function render(rootId){
     var par=parNode[n.id];if(!par||n.isSp)return;
     var np=P[n.id],pp=P[par.id];
     var fade=mode==='live'&&np&&np.deceased&&pp&&pp.deceased;
-    var cx=n.x-mnX+pad+NW/2,cy=n.y-mnY+pad;
+    var childX=n.x;
+    if(n.spX!==null&&n.spX!==undefined&&np&&np.sex==='F'){
+      var spNode=nodes.find(function(x){return x.isSp&&x.y===n.y&&Math.abs(x.x-n.spX)<1;});
+      if(spNode&&P[spNode.id]&&P[spNode.id].sex==='M')childX=n.spX; // blood child is drawn on the spouse side, line should follow her
+    }
+    var cx=childX-mnX+pad+NW/2,cy=n.y-mnY+pad;
     var pmid=par.spX!==null?((par.x-mnX+pad+NW/2)+(par.spX-mnX+pad+NW/2))/2:par.x-mnX+pad+NW/2;
     var pby=par.y-mnY+pad+NH,my=pby+VG*0.45;
     var path=document.createElementNS('http://www.w3.org/2000/svg','path');
