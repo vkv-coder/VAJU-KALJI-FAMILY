@@ -419,14 +419,18 @@ function render(rootId){
   nodes.forEach(function(n){
     var p=P[n.id];if(!p)return;
     // Visual swap: if this person is F with M spouse, swap display positions
-    var dispId=n.id,dispSpId=null;
+    var pid=n.id;
     if(!n.isSp&&n.spX!==null&&n.spX!==undefined){
-      var sp=P[n.id];var spNode=nodes.find(function(x){return x.isSp&&x.y===n.y&&Math.abs(x.x-n.spX)<1;});
-      if(spNode&&P[n.id]&&P[spNode.id]&&P[n.id].sex==='F'&&P[spNode.id].sex==='M'){
-        dispId=spNode.id;dispSpId=n.id; // render M at left position, F at right
+      var spNode=nodes.find(function(x){return x.isSp&&x.y===n.y&&Math.abs(x.x-n.spX)<1;});
+      if(spNode&&P[spNode.id]&&p.sex==='F'&&P[spNode.id].sex==='M'){
+        pid=spNode.id; // left slot shows husband
+      }
+    }else if(n.isSp){
+      var ancNode=nodes.find(function(x){return !x.isSp&&x.y===n.y&&x.spX!==null&&x.spX!==undefined&&Math.abs(x.spX-n.x)<1;});
+      if(ancNode&&P[ancNode.id]&&P[ancNode.id].sex==='F'&&p.sex==='M'){
+        pid=ancNode.id; // right slot shows wife
       }
     }
-    var pid=n.isSp?n.id:dispId;
     var p=P[pid];if(!p)return;
     var pos=npos[n.id],cls=sxc(p);
     var ghost=mode==='live'&&p.deceased; // invisible in live mode
